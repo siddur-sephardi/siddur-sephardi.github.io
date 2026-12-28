@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<meta name="description" content="Siddur Sephardi — Edot HaMizrach prayers, zmanim, luach and Tehillim.">
+<meta name="theme-color" content="#4d0d1c">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2a0812">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Siddur Sephardi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Siddur Sephardi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,6 +167,14 @@ main{max-width:1080px;margin:0 auto;padding:16px 16px 48px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 14px;font-weight:700;min-height:42px}
 .seg button.on{background:var(--maroon2);color:var(--accent-ink);border-color:var(--maroon2)}
+.install-bar{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow);padding:12px 16px;margin-bottom:16px}
+.install-bar .txt{flex:1;min-width:0}
+.install-bar .txt b{display:block;font-size:15.5px}
+.install-bar .txt span{color:var(--muted);font-size:13.5px;line-height:1.45}
+.install-btn{background:var(--maroon2);color:var(--accent-ink);border-radius:999px;padding:9px 18px;
+  font-weight:700;min-height:42px;white-space:nowrap}
+.install-btn:hover{filter:brightness(1.12)}
 select.city{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);min-height:46px}
 input[type=range]{width:100%;min-height:40px;accent-color:var(--maroon2)}
 /* zmanim + luach */
@@ -718,6 +735,11 @@ function renderHome(){
   var up=upcomingEvents(g,45,["holiday","roshchodesh"]).filter(function(x){
     return x.e[2]!=="modern";}).slice(0,6);
   var html=searchBarHTML();
+  if(deferredInstallPrompt&&!isStandaloneApp())
+    html+='<div class="install-bar"><div class="txt"><b>'+L("התקנת האפליקציה","Install the app")+"</b><span>"+
+      L("הוסיפו את הסידור למסך הבית — נפתח במסך מלא ועובד גם ללא חיבור.",
+        "Add the siddur to your home screen — opens full-screen and works offline.")+
+      '</span></div><button class="install-btn" data-act="installApp">'+L("התקנה","Install")+"</button></div>";
   html+='<div class="date-line"><div class="hd">'+(state.lang==="he"?hebDateStr(h):hebDateEn(h))+'</div>'+
     '<div class="gd">'+(state.lang==="he"?weekdayLong(g):gregStr(g))+' · '+L(CITIES[state.city].he,CITIES[state.city].en)+'</div>';
   if(todayEv.length)html+='<div class="parsha">'+todayEv.map(function(e){return "<b>"+L(e[4]||e[3],e[3])+"</b>";}).join(" · ")+'</div>';
@@ -1106,11 +1128,13 @@ function renderLuach(){
 /* ============ drawers ============ */
 var drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim");
 function openDrawer(html){
+  settingsOpen=false;
   drawer.innerHTML='<button class="x" data-act="closeDrawer">✕ '+L("סגור","Close")+"</button>"+html;
   drawer.classList.add("open");scrim.classList.add("open");
   drawer.setAttribute("aria-hidden","false");
 }
 function closeDrawer(){
+  settingsOpen=false;
   drawer.classList.remove("open");scrim.classList.remove("open");
   drawer.setAttribute("aria-hidden","true");
 }
@@ -1152,8 +1176,17 @@ function openSettings(){
       return '<button data-act="setTheme" data-id="'+f[0]+'" class="'+(state.theme===f[0]?"on":"")+'">'+f[1]+"</button>";
     }).join("")+"</div></div>";
   html+='<div class="set-row"><label>'+L("עיר לזמנים וללוח","City for zmanim & luach")+"</label>"+citySelectHTML()+"</div>";
+  if(isStandaloneApp())
+    html+='<div class="set-row"><label>'+L("אפליקציה","App")+'</label><p class="note" style="margin:0">'+
+      L("הסידור פועל כאפליקציה מותקנת.","The siddur is running as an installed app.")+"</p></div>";
+  else if(deferredInstallPrompt)
+    html+='<div class="set-row"><label>'+L("אפליקציה","App")+'</label>'+
+      '<button class="install-btn" data-act="installApp">'+L("התקנת האפליקציה","Install app")+"</button>"+
+      '<p class="note">'+L("הוסיפו את הסידור למסך הבית — נפתח במסך מלא ועובד גם ללא חיבור.",
+        "Add the siddur to your home screen — opens full-screen and works offline.")+"</p></div>";
   html+='<p class="note">'+L("ההגדרות חלות במפגש זה.","Settings apply for this session.")+"</p>";
   openDrawer(html);
+  settingsOpen=true;
   var r=document.getElementById("fontRange");
   r.addEventListener("input",function(){state.fontSize=+r.value;applySettings();});
   bindCity();
@@ -1213,6 +1246,7 @@ document.addEventListener("click",function(ev){
     else{state.sectionIdx=+id;state.view="reader";render();window.scrollTo(0,0);}
   }
   else if(act==="closeDrawer")closeDrawer();
+  else if(act==="installApp")promptInstall();
   else if(act==="prevSection"||act==="nextSection"){
     var secs=state.service.sections,pos=secs.indexOf(state.sectionIdx);
     var np=pos+(act==="nextSection"?1:-1);
@@ -1243,6 +1277,42 @@ setInterval(function(){
   else if(el&&state.view==="zmanim")
     el.textContent=countdownStr(nextZman().inMin);
 },30000);
+/* ============ installable app (PWA) ============ */
+var deferredInstallPrompt=null,settingsOpen=false;
+function isStandaloneApp(){
+  return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||
+    window.navigator.standalone===true;
+}
+function refreshInstallUI(){
+  if(settingsOpen)openSettings();
+  else if(state.view==="home"){var y=window.scrollY;render();window.scrollTo(0,y);}
+}
+window.addEventListener("beforeinstallprompt",function(ev){
+  ev.preventDefault();
+  deferredInstallPrompt=ev;
+  refreshInstallUI();
+});
+window.addEventListener("appinstalled",function(){
+  deferredInstallPrompt=null;
+  refreshInstallUI();
+});
+function promptInstall(){
+  if(!deferredInstallPrompt)return;
+  var p=deferredInstallPrompt;
+  deferredInstallPrompt=null;
+  p["prompt"](); /* BeforeInstallPromptEvent's install dialog, not window.prompt */
+  if(p.userChoice)p.userChoice.then(function(){refreshInstallUI();});
+  else refreshInstallUI();
+}
+/* Offline support via sw.js, only on the public site (or local dev) so the
+   Muse preview, which has no sw.js/manifest beside index.html, is untouched. */
+if("serviceWorker" in navigator&&
+   (location.hostname==="siddur-sephardi.github.io"||
+    location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
 render();
 </script>
 </body>
