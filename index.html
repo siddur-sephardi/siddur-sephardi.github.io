@@ -660,14 +660,30 @@ function dailyTehillim(g){
 "use strict";
 /* ============ rendering: home ============ */
 var app=document.getElementById("app");
+/* Date displays follow the interface language: Hebrew mode shows the
+   Hebrew date (never a Gregorian one), English mode the Gregorian date. */
+var HE_DOW=["יום ראשון","יום שני","יום שלישי","יום רביעי","יום חמישי","יום שישי","שבת"];
+var HE_DOW_SHORT=["יום א׳","יום ב׳","יום ג׳","יום ד׳","יום ה׳","יום ו׳","שבת"];
+function weekdayLong(g){
+  if(state.lang==="he")return HE_DOW[dowGreg(g)];
+  return new Date(Date.UTC(g.y,g.m-1,g.d)).toLocaleDateString("en-US",
+    {weekday:"long",timeZone:"UTC"});
+}
 function gregStr(g){
+  if(state.lang==="he")
+    return HE_DOW[dowGreg(g)]+", "+hebDateStr(hebFromGreg(g.y,g.m,g.d));
   var dt=new Date(Date.UTC(g.y,g.m-1,g.d));
-  return dt.toLocaleDateString(state.lang==="he"?"he-IL":"en-US",
+  return dt.toLocaleDateString("en-US",
     {weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 }
-function gregShort(g){
+function gregShort(g,withYear){
+  if(state.lang==="he"){
+    var h=hebFromGreg(g.y,g.m,g.d);
+    return HE_DOW_SHORT[dowGreg(g)]+", "+heNum(h.d)+" "+h.mhe+
+      (withYear?" "+heYear(h.y):"");
+  }
   var dt=new Date(Date.UTC(g.y,g.m-1,g.d));
-  return dt.toLocaleDateString(state.lang==="he"?"he-IL":"en-US",
+  return dt.toLocaleDateString("en-US",
     {weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
 }
 function searchBarHTML(){
@@ -703,7 +719,7 @@ function renderHome(){
     return x.e[2]!=="modern";}).slice(0,6);
   var html=searchBarHTML();
   html+='<div class="date-line"><div class="hd">'+(state.lang==="he"?hebDateStr(h):hebDateEn(h))+'</div>'+
-    '<div class="gd">'+gregStr(g)+' · '+L(CITIES[state.city].he,CITIES[state.city].en)+'</div>';
+    '<div class="gd">'+(state.lang==="he"?weekdayLong(g):gregStr(g))+' · '+L(CITIES[state.city].he,CITIES[state.city].en)+'</div>';
   if(todayEv.length)html+='<div class="parsha">'+todayEv.map(function(e){return "<b>"+L(e[4]||e[3],e[3])+"</b>";}).join(" · ")+'</div>';
   if(par)html+='<div class="parsha">'+L("שבת הקרובה: ","This Shabbat: ")+"<b>"+L(par.e[4]||par.e[3],par.e[3])+"</b>"+
     (par.e[6]?' <span class="note">'+esc(par.e[6])+"</span>":"")+"</div>";
@@ -733,7 +749,7 @@ function renderHome(){
       "Sephardi (Edot HaMizrach) custom.")+"</p></section>";
   /* zmanim strip */
   html+='<section class="card"><div class="zstrip"><div class="next">'+
-    '<div class="n"><span>'+gregShort(g)+'</span><span class="zsep" aria-hidden="true">·</span>'+
+    '<div class="n"><span>'+gregShort(g,true)+'</span><span class="zsep" aria-hidden="true">·</span>'+
     labelTime("הנץ","Sunrise",z.map.sunrise,false,true)+'<span class="zsep" aria-hidden="true">·</span>'+
     labelTime("שקיעה","Sunset",z.map.shkia,false,true)+"</div>"+
     '<div class="c" id="countdown">'+homeCountdownStr(nz)+"</div></div>"+
@@ -954,7 +970,7 @@ function renderZmanim(){
   html+='<div class="navrow"><button class="pill" data-act="zPrev">'+L("› ","‹ ")+L("יום קודם","Prev")+"</button>"+
     '<div class="title">'+(state.lang==="he"?hebDateStr(h):hebDateEn(h))+"</div>"+
     '<button class="pill" data-act="zNext">'+L("יום הבא","Next")+L(" ‹"," ›")+"</button></div>";
-  html+='<p class="note" style="text-align:center;margin-top:-6px">'+gregStr(g)+
+  html+='<p class="note" style="text-align:center;margin-top:-6px">'+(state.lang==="he"?weekdayLong(g):gregStr(g))+
     (isToday?" · <b>"+L("היום","today")+"</b>":"")+"</p>";
   html+='<div style="max-width:340px;margin:0 auto 16px">'+citySelectHTML()+"</div>";
   if(nz)html+='<section class="card now-card" style="margin-bottom:16px"><div class="big" dir="ltr" style="font-size:30px;text-align:'+
@@ -1022,7 +1038,7 @@ function renderLuach(){
   html+='<section class="card" style="margin-bottom:16px"><h2>'+L("לוח","Luach")+
     '<span class="en">'+L(CITIES[state.city].he,CITIES[state.city].en)+"</span></h2>"+
     '<p style="margin:0 0 6px;font-size:17px"><b>'+(state.lang==="he"?hebDateStr(hebFromGreg(p.y,p.m,p.d)):hebDateEn(hebFromGreg(p.y,p.m,p.d)))+
-    "</b> · "+gregStr(todayG)+"</p>";
+    "</b> · "+(state.lang==="he"?weekdayLong(todayG):gregStr(todayG))+"</p>";
   if(par)html+='<p style="margin:0 0 6px">'+L("פרשת השבוע: ","Parsha: ")+"<b>"+L(par.e[4]||par.e[3],par.e[3])+"</b>"+
     (par.e[6]?' <span class="note">'+esc(par.e[6])+"</span>":"")+
     (par.e[5]?' <span class="note">· '+esc(par.e[5])+"</span>":"")+"</p>";
@@ -1049,7 +1065,7 @@ function renderLuach(){
     var evs=inMonth?dayEventsShort(g):[];
     html+='<button class="cell'+(inMonth?"":" out")+(rd===todayRd?" today":"")+
       (state.luachSel===rd?" sel":"")+'" data-act="luachDay" data-id="'+rd+'">'+
-      '<div class="hd">'+uiNum(h.d)+'</div><div class="gd">'+g.m+"/"+g.d+"</div>"+
+      '<div class="hd">'+uiNum(h.d)+'</div>'+(state.lang==="he"?"":'<div class="gd">'+g.m+"/"+g.d+"</div>")+
       evs.slice(0,3).map(function(e){return '<div class="ev '+e.cls+'">'+esc(e.t)+"</div>";}).join("")+
       "</button>";
   }
@@ -1060,7 +1076,7 @@ function renderLuach(){
   var selZ=zmanimFor(selG,state.city),selOmer=omerCount(selG);
   html+='<section class="card" style="margin-top:16px"><h2>'+
     (state.lang==="he"?hebDateStr(selH):hebDateEn(selH))+
-    '<span class="en">'+gregStr(selG)+"</span></h2>";
+    '<span class="en">'+(state.lang==="he"?weekdayLong(selG):gregStr(selG))+"</span></h2>";
   if(selEv.length)html+='<div class="up-list">'+selEv.map(function(e){
     return '<div class="up-row"><span class="t">'+L(e[4]||e[3],e[3])+"</span>"+
       (eventTimeStr(e)?'<span class="tm">'+eventTimeStr(e)+"</span>":"")+
@@ -1079,7 +1095,8 @@ function renderLuach(){
     '<div class="up-list">'+up.map(function(x){
       var hh=hebFromGreg(x.g.y,x.g.m,x.g.d);
       return '<div class="up-row"><span class="d">'+gregShort(x.g)+'</span><span class="t">'+
-      L(x.e[4]||x.e[3],x.e[3])+'</span><span class="tm">'+(state.lang==="he"?heNum(hh.d)+" "+hh.mhe:hh.d+" "+hh.men)+"</span></div>";
+      L(x.e[4]||x.e[3],x.e[3])+"</span>"+
+      (state.lang==="he"?"":'<span class="tm">'+hh.d+" "+hh.men+"</span>")+"</div>";
     }).join("")+"</div></section>";
   app.innerHTML=html;
 }
