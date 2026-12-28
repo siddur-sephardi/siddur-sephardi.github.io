@@ -712,7 +712,7 @@ function renderHome(){
       "Sephardi (Edot HaMizrach) custom.")+"</p></section>";
   /* zmanim strip */
   html+='<section class="card"><div class="zstrip"><div class="next">'+
-    '<div class="n">'+L("הזמן הבא: ","Next zman: ")+L(nz.z.he,nz.z.en.split(" ·")[0])+" · "+T(nz.z.t)+"</div>"+
+    '<div class="n">'+L(nz.z.he,nz.z.en.split(" ·")[0])+" · "+T(nz.z.t)+"</div>"+
     '<div class="c" id="countdown">'+countdownStr(nz.inMin)+" · "+L(CITIES[state.city].he,CITIES[state.city].en)+"</div></div>"+
     '<div class="zmini"><span>'+L("הנץ","Sunrise")+" <b>"+T(z.map.sunrise)+"</b></span>"+
     "<span>"+L("שקיעה","Shkia")+" <b>"+T(z.map.shkia)+"</b></span>"+
@@ -924,8 +924,7 @@ function renderZmanim(){
   html+='<p class="note" style="text-align:center;margin-top:-6px">'+gregStr(g)+
     (isToday?" · <b>"+L("היום","today")+"</b>":"")+"</p>";
   html+='<div style="max-width:340px;margin:0 auto 16px">'+citySelectHTML()+"</div>";
-  if(nz)html+='<section class="card now-card" style="margin-bottom:16px"><div class="k">'+
-    L("הזמן הבא","Next zman")+'</div><div class="big" style="font-size:30px">'+
+  if(nz)html+='<section class="card now-card" style="margin-bottom:16px"><div class="big" style="font-size:30px">'+
     L(nz.z.he,nz.z.en.split(" ·")[0])+" · "+T(nz.z.t)+'</div><div class="sub" id="countdown">'+
     countdownStr(nz.inMin)+"</div></section>";
   html+='<section class="card"><table class="z">';
