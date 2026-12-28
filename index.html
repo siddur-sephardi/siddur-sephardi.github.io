@@ -706,8 +706,8 @@ function renderHome(){
       '<div class="n">'+L(SERVICES[q.id].he,SERVICES[q.id].en)+'</div><div class="w">'+q.w+"</div></button>";
   }).join("")+"</div>";
   /* insertions */
-  html+='<section class="card"><h2>'+L(L(SERVICES[now.id]?SERVICES[now.id].he:now.he,now.en)+" של "+heNum(h.d)+" "+h.mhe,"Today's insertions")+
-    '<span class="en">'+L("מה אומרים היום","what is said today")+"</span></h2>"+chipsHTML(g)+
+  html+='<section class="card"><h2><span lang="he" dir="rtl">היום</span>'+
+    '<span class="en">'+L("מה אומרים","Today's insertions")+"</span></h2>"+chipsHTML(g)+
     '<p class="note" style="margin:10px 0 0">'+L("מנהג ספרדי (עדות המזרח).",
       "Sephardi (Edot HaMizrach) custom.")+"</p></section>";
   /* zmanim strip */
