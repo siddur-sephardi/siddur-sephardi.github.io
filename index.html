@@ -81,10 +81,15 @@ main{max-width:1080px;margin:0 auto;padding:16px 16px 48px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:15px;font-weight:600}
 .chip .why{font-size:12px;color:var(--muted);font-weight:400}
-.zstrip{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.zstrip .next{flex:1;min-width:170px}
-.zstrip .next .n{font-family:"Frank Ruhl Libre",serif;font-size:22px;font-weight:700}
-.zstrip .next .c{color:var(--muted);font-size:14px}
+.zstrip{display:flex;flex-direction:column;gap:10px}
+.zstrip .next{min-width:0}
+.zstrip .next .n{font-family:"Frank Ruhl Libre",serif;font-size:clamp(16px,4.2vw,22px);
+  font-weight:700;line-height:1.35;display:flex;flex-wrap:wrap;align-items:baseline;
+  column-gap:9px;row-gap:2px}
+.zstrip .next .n>span{white-space:nowrap}
+.zstrip .zsep{color:var(--gold);font-weight:900}
+.zstrip .next .c{color:var(--muted);font-size:14px;margin-top:3px}
+.zrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .zmini{display:flex;gap:16px;flex-wrap:wrap;font-size:14.5px}
 .zmini b{direction:ltr;display:inline-block}
 .link-btn{color:var(--maroon2);font-weight:700;padding:8px 6px;font-size:15px}
@@ -414,6 +419,15 @@ function fmtTime(mins){
 function fmtTimeShort(mins){return fmtTime(mins).replace(" ","\u00a0");}
 function T(mins){return '<span dir="ltr">'+fmtTime(mins)+"</span>";}
 function TS(s){return '<span dir="ltr">'+s+"</span>";}
+/* Label-then-time pair. The pair itself is LTR so the Hebrew label sits
+   before (to the left of) its time, e.g. הנץ 7:19 AM, matching the English
+   "Sunrise 7:19 AM" order; the surrounding Hebrew page stays RTL. */
+function labelTime(he,en,mins,bold,shortHe){
+  /* shortHe drops AM/PM in Hebrew (הנץ 7:19) so the home line fits one line */
+  var t=(shortHe&&state.lang==="he")
+    ?'<span dir="ltr">'+fmtTime(mins).replace(/ [AP]M$/,"")+"</span>":T(mins);
+  return '<span dir="ltr">'+L(he,en)+" "+(bold?"<b>"+t+"</b>":t)+"</span>";
+}
 
 /* ============ baked luach events (Hebcal, Brooklyn) ============ */
 /* EVENTS rows: [dateISO or datetimeISO, category, subcat, title, hebrew, memo, extra] */
@@ -625,6 +639,14 @@ function countdownStr(mins){
   var h=Math.floor(mins/60),m=mins%60;
   return L("בעוד "+h+" שע׳ "+(m?m+" דק׳":""),"in "+h+"h "+(m?m+"m":""));
 }
+function homeCountdownStr(nz){
+  /* Sunrise/sunset are already on the line above; name any other next zman
+     so the countdown is never ambiguous. */
+  var label=(nz.z.k==="sunrise"||nz.z.k==="shkia")?""
+    :L(nz.z.he,nz.z.en.split(" ·")[0])+" ";
+  return label+countdownStr(nz.inMin)+" · "+
+    L(CITIES[state.city].he,CITIES[state.city].en);
+}
 var DAILY_TEHILLIM=[[1,9],[10,17],[18,22],[23,28],[29,34],[35,38],[39,43],[44,48],[49,54],[55,59],
  [60,65],[66,68],[69,71],[72,76],[77,78],[79,82],[83,87],[88,89],[90,96],[97,103],
  [104,105],[106,107],[108,112],[113,118],[119,119],[119,119],[120,134],[135,139],[140,144],[145,150]];
@@ -711,12 +733,13 @@ function renderHome(){
       "Sephardi (Edot HaMizrach) custom.")+"</p></section>";
   /* zmanim strip */
   html+='<section class="card"><div class="zstrip"><div class="next">'+
-    '<div class="n">'+L(nz.z.he,nz.z.en.split(" ·")[0])+" · "+T(nz.z.t)+"</div>"+
-    '<div class="c" id="countdown">'+countdownStr(nz.inMin)+" · "+L(CITIES[state.city].he,CITIES[state.city].en)+"</div></div>"+
-    '<div class="zmini"><span>'+L("הנץ","Sunrise")+" <b>"+T(z.map.sunrise)+"</b></span>"+
-    "<span>"+L("שקיעה","Shkia")+" <b>"+T(z.map.shkia)+"</b></span>"+
-    "<span>"+L("צאת","Tzeit")+" <b>"+T(z.map.tzeit)+"</b></span></div>"+
-    '<button class="link-btn" data-act="view" data-id="zmanim">'+L("כל הזמנים ‹","All zmanim ›")+"</button></div></section>";
+    '<div class="n"><span>'+gregShort(g)+'</span><span class="zsep" aria-hidden="true">·</span>'+
+    labelTime("הנץ","Sunrise",z.map.sunrise,false,true)+'<span class="zsep" aria-hidden="true">·</span>'+
+    labelTime("שקיעה","Sunset",z.map.shkia,false,true)+"</div>"+
+    '<div class="c" id="countdown">'+homeCountdownStr(nz)+"</div></div>"+
+    '<div class="zrow"><div class="zmini">'+
+    labelTime("צאת","Tzeit",z.map.tzeit,true,true)+"</div>"+
+    '<button class="link-btn" data-act="view" data-id="zmanim">'+L("כל הזמנים ‹","All zmanim ›")+"</button></div></div></section>";
   /* quick links like reference */
   html+='<section class="card"><div class="cat-list">'+
     [["birkatHamazon"],["tefilatHaderech"],["brachaAcharona"],["shemaBed"]].map(function(a){
@@ -934,10 +957,12 @@ function renderZmanim(){
   html+='<p class="note" style="text-align:center;margin-top:-6px">'+gregStr(g)+
     (isToday?" · <b>"+L("היום","today")+"</b>":"")+"</p>";
   html+='<div style="max-width:340px;margin:0 auto 16px">'+citySelectHTML()+"</div>";
-  if(nz)html+='<section class="card now-card" style="margin-bottom:16px"><div class="big" style="font-size:30px">'+
+  if(nz)html+='<section class="card now-card" style="margin-bottom:16px"><div class="big" dir="ltr" style="font-size:30px;text-align:'+
+    (state.lang==="he"?"right":"left")+'">'+
     L(nz.z.he,nz.z.en.split(" ·")[0])+" · "+T(nz.z.t)+'</div><div class="sub" id="countdown">'+
     countdownStr(nz.inMin)+"</div></section>";
-  html+='<section class="card"><table class="z">';
+  /* dir=ltr: label column first, then the time, in Hebrew as in English */
+  html+='<section class="card"><table class="z" dir="ltr">';
   z.list.forEach(function(zz){
     var isNext=nz&&nz.today&&nz.z.k===zz.k;
     html+='<tr'+(isNext?' class="next"':"")+'><td>'+L(zz.he,zz.en.split(" ·")[0])+
@@ -1042,11 +1067,11 @@ function renderLuach(){
       (e[6]?'<span class="note">'+esc(e[6])+"</span>":"")+"</div>";}).join("")+"</div>";
   else html+='<p class="note">'+L("אין מועד מיוחד ביום זה.","No special day.")+"</p>";
   if(selOmer)html+='<p style="margin:10px 0 0"><b>'+L("עומר: ","Omer: ")+uiNum(selOmer)+"</b> · "+omerDisplay(selOmer)+"</p>";
-  html+='<p style="margin:10px 0 0" class="zmini"><span>'+L("הנץ","Sunrise")+" <b>"+fmtTime(selZ.map.sunrise)+
-    "</b></span><span>"+L("שקיעה","Shkia")+" <b>"+fmtTime(selZ.map.shkia)+"</b></span><span>"+
-    L("צאת","Tzeit")+" <b>"+fmtTime(selZ.map.tzeit)+"</b></span>"+
-    (dowGreg(selG)===5?"<span>"+L("נרות","Candles")+" <b>"+T(selZ.map.shkia-18)+"</b></span>":"")+
-    (dowGreg(selG)===6?"<span>"+L("הבדלה","Havdalah")+" <b>"+fmtTime(selZ.map.shkia+50)+"</b></span>":"")+
+  html+='<p style="margin:10px 0 0" class="zmini">'+labelTime("הנץ","Sunrise",selZ.map.sunrise,true)+
+    labelTime("שקיעה","Shkia",selZ.map.shkia,true)+
+    labelTime("צאת","Tzeit",selZ.map.tzeit,true)+
+    (dowGreg(selG)===5?labelTime("נרות","Candles",selZ.map.shkia-18,true):"")+
+    (dowGreg(selG)===6?labelTime("הבדלה","Havdalah",selZ.map.shkia+50,true):"")+
     "</p></section>";
   /* upcoming */
   var up=upcomingEvents(todayG,90,["holiday","roshchodesh","parashat"]).filter(function(x){return x.e[2]!=="modern";}).slice(0,14);
@@ -1197,9 +1222,9 @@ document.getElementById("btnLang").addEventListener("click",function(){
 document.getElementById("btnSettings").addEventListener("click",openSettings);
 setInterval(function(){
   var el=document.getElementById("countdown");
-  if(el&&(state.view==="home"||state.view==="zmanim"))
-    el.textContent=countdownStr(nextZman().inMin)+
-      (state.view==="home"?" · "+L(CITIES[state.city].he,CITIES[state.city].en):"");
+  if(el&&state.view==="home")el.textContent=homeCountdownStr(nextZman());
+  else if(el&&state.view==="zmanim")
+    el.textContent=countdownStr(nextZman().inMin);
 },30000);
 render();
 </script>
